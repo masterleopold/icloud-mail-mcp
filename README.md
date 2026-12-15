@@ -41,6 +41,8 @@ You need a Cloudflare account (the free plan is enough for personal use), [Bun](
 
 5. Add the connector in your client with the address `https://icloud-mail-mcp.<your-subdomain>.workers.dev/mcp`. A page titled "iCloud Mail (read-only)" opens. Enter `AUTH_PASSWORD` and press Allow.
 
+   Right after the first deploy, requests can fail for a minute or two (for example `error code: 1104`). Wait and retry.
+
 Local development: `wrangler dev` reads `.dev.vars`. The IMAP login uses the primary `@icloud.com` address. If you get `AUTHENTICATIONFAILED`, restart `wrangler dev` after editing `.dev.vars`; it does not reload that file.
 
 ## Security model

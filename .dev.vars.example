@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local `wrangler dev`, and upload with `wrangler secret bulk .dev.vars`.
+# Your iCloud Mail primary address (the @icloud.com one), not a custom-domain alias or your Apple Account email.
+ICLOUD_USER=yourname@icloud.com
+# App-specific password from https://account.apple.com (Sign-In and Security). Never your Apple Account password.
+ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
+# Typed on the authorize page when you connect. Use a long random value:  openssl rand -base64 24
+AUTH_PASSWORD=

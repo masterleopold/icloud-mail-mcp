@@ -1,0 +1,26 @@
+{
+  "name": "icloud-mail-mcp",
+  "version": "0.1.0",
+  "description": "Read-only iCloud Mail MCP server for Cloudflare Workers",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.4.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "^0.36.3",
+    "postal-mime": "^4.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  }
+}

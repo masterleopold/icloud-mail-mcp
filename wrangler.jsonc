@@ -1,0 +1,12 @@
+{
+  "name": "icloud-mail-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-26",
+  "compatibility_flags": ["nodejs_compat"],
+  // No id on purpose: `wrangler deploy` creates the KV namespace in your own account.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": {
+    "bindings": [{ "name": "MCP_OBJECT", "class_name": "MailMCP" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MailMCP"] }]
+}

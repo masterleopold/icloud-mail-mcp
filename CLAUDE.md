@@ -1,6 +1,6 @@
 # icloud-mail-mcp
 
-Read-only iCloud Mail MCP server on Cloudflare Workers. `src/imap.ts` is a minimal IMAP client over `cloudflare:sockets`; `src/index.ts` holds the MCP tools (`McpAgent`) and the OAuth provider with a fixed-password authorize page.
+iCloud Mail MCP server (read and draft, never send) on Cloudflare Workers. `src/imap.ts` is a minimal IMAP client over `cloudflare:sockets`; `src/draft.ts` builds draft messages; `src/index.ts` holds the MCP tools (`McpAgent`) and the OAuth provider with a fixed-password authorize page.
 
 ## Commands
 
@@ -14,7 +14,8 @@ wrangler secret bulk .dev.vars
 
 ## Rules
 
-- **Stay read-only.** The only IMAP commands allowed are `LOGIN`, `LIST`, `EXAMINE`, `UID SEARCH`, `UID FETCH ... BODY.PEEK` and `LOGOUT`. Never add `SELECT`, `STORE`, `APPEND`, `COPY`, `EXPUNGE` or a plain `BODY[]` fetch. The README promises that reading never marks mail as read.
+- **Never send, never change existing mail.** The only IMAP commands allowed are `LOGIN`, `LIST`, `EXAMINE`, `UID SEARCH`, `UID FETCH ... BODY.PEEK`, `APPEND` (to `Drafts` only) and `LOGOUT`. Never add SMTP, `SELECT`, `STORE`, `COPY`, `EXPUNGE` or a plain `BODY[]` fetch. The README promises that nothing is sent and reading never marks mail as read.
+- **Header values go through `src/draft.ts`**, which strips line breaks so tool input cannot inject headers.
 - **Pin the MCP peers.** `agents` requires `@modelcontextprotocol/sdk` 1.32.2 and `@modelcontextprotocol/server` 2.4.0 exactly. Without the second one the bundle fails with `Could not resolve "@modelcontextprotocol/server"`.
 - **Keep `compatibility_date` within what the local workerd supports.** A newer date makes `wrangler dev` refuse to start.
 - **The IMAP login name is the primary `@icloud.com` address.** Custom-domain addresses and the Apple Account email are rejected with `AUTHENTICATIONFAILED`.

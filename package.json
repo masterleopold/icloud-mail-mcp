@@ -1,7 +1,7 @@
 {
   "name": "icloud-mail-mcp",
-  "version": "0.1.0",
-  "description": "Read-only iCloud Mail MCP server for Cloudflare Workers",
+  "version": "0.2.0",
+  "description": "iCloud Mail MCP server (read and draft, never send) for Cloudflare Workers",
   "license": "MIT",
   "private": true,
   "type": "module",

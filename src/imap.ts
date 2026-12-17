@@ -21,6 +21,14 @@ export type MailSummary = {
   size: number;
 };
 
+export type ReplyContext = {
+  messageId: string;
+  references: string;
+  subject: string;
+  from: string;
+  replyTo: string[];
+};
+
 export type MailFull = {
   headers: { from: string; to: string; cc: string; date: string; subject: string; messageId: string };
   attachments: { filename: string; mimeType: string; bytes: number }[];
@@ -41,9 +49,9 @@ function indexOfCrlf(buf: Uint8Array, from: number): number {
 }
 
 /**
- * Minimal read-only IMAP client for Cloudflare Workers.
- * Only LOGIN, LIST, EXAMINE, UID SEARCH, UID FETCH BODY.PEEK and LOGOUT are ever sent,
- * so no message can be modified, flagged as read, moved or deleted.
+ * Minimal IMAP client for Cloudflare Workers.
+ * Only LOGIN, LIST, EXAMINE, UID SEARCH, UID FETCH BODY.PEEK, APPEND (to Drafts) and LOGOUT are ever sent,
+ * so no existing message can be modified, flagged as read, moved or deleted, and nothing can be sent.
  */
 export class ImapClient {
   private buf: Uint8Array = new Uint8Array(0);
@@ -208,6 +216,26 @@ export class ImapClient {
       });
     }
     return out.sort((a, b) => b.uid - a.uid);
+  }
+
+  /** Headers needed to thread a reply to one message of the examined folder. */
+  async fetchReplyContext(uid: number): Promise<ReplyContext | null> {
+    const res = await this.command([`UID FETCH ${uid} (BODY.PEEK[HEADER])`], "FETCH");
+    const hit = res.find((r) => r.literals.length > 0);
+    if (!hit) return null;
+    const mail = await PostalMime.parse(hit.literals[0]);
+    return {
+      messageId: mail.messageId ?? "",
+      references: mail.references ?? mail.inReplyTo ?? "",
+      subject: mail.subject ?? "",
+      from: formatAddress(mail.from),
+      replyTo: (mail.replyTo ?? []).map(formatAddress),
+    };
+  }
+
+  /** Stores a message in the Drafts folder. The only command that writes, and it only adds. */
+  async appendDraft(message: string): Promise<void> {
+    await this.command(["APPEND Drafts (\\Draft \\Seen) ", { literal: message }], "APPEND");
   }
 
   async fetchMessage(uid: number, maxChars: number): Promise<MailFull | null> {

@@ -1,6 +1,6 @@
 # icloud-mail-mcp
 
-A read-only [MCP](https://modelcontextprotocol.io) server for iCloud Mail that runs on your own Cloudflare Workers account. It lets remote-connector clients such as Claude (claude.ai, Claude Desktop, Claude Duet) search and read your iCloud Mail, including custom-domain addresses and aliases.
+An [MCP](https://modelcontextprotocol.io) server for iCloud Mail that runs on your own Cloudflare Workers account. It reads mail and saves drafts, and it cannot send. It lets remote-connector clients such as Claude (claude.ai, Claude Desktop, Claude Duet) search and read your iCloud Mail and save reply drafts, including custom-domain addresses and aliases.
 
 Apple offers no official iCloud Mail connector and no OAuth for third-party mail access, so this server talks IMAP to `imap.mail.me.com` with an app-specific password and puts its own OAuth in front of itself.
 
@@ -11,8 +11,9 @@ Apple offers no official iCloud Mail connector and no OAuth for third-party mail
 | `list_folders` | Lists mailbox folders |
 | `search_messages` | Searches by text, sender, recipient, subject, date range or unread status, newest first. Non-ASCII queries (for example Japanese) work |
 | `get_message` | Reads one message by uid: headers, plain-text body, attachment names |
+| `save_draft` | Saves a plain-text draft (new message or threaded reply) to the Drafts folder. You review and send it from your mail app |
 
-Read-only is enforced by what the code sends, not by a flag. The only IMAP commands issued are `LOGIN`, `LIST`, `EXAMINE`, `UID SEARCH`, `UID FETCH ... BODY.PEEK` and `LOGOUT`. Nothing can be sent, deleted, moved or flagged, and reading a message does not mark it as read.
+The limits are enforced by what the code sends, not by a flag. The only IMAP commands issued are `LOGIN`, `LIST`, `EXAMINE`, `UID SEARCH`, `UID FETCH ... BODY.PEEK`, `APPEND` to `Drafts` and `LOGOUT`. There is no SMTP code, so nothing can be sent. Existing messages cannot be deleted, moved or flagged, and reading a message does not mark it as read.
 
 ## Deploy
 
@@ -39,7 +40,7 @@ You need a Cloudflare account (the free plan is enough for personal use), [Bun](
    wrangler secret bulk .dev.vars
    ```
 
-5. Add the connector in your client with the address `https://icloud-mail-mcp.<your-subdomain>.workers.dev/mcp`. A page titled "iCloud Mail (read-only)" opens. Enter `AUTH_PASSWORD` and press Allow.
+5. Add the connector in your client with the address `https://icloud-mail-mcp.<your-subdomain>.workers.dev/mcp`. A page titled "iCloud Mail (read and draft)" opens. Enter `AUTH_PASSWORD` and press Allow.
 
    Right after the first deploy, requests can fail for a minute or two (for example `error code: 1104`). Wait and retry.
 
@@ -52,13 +53,13 @@ Local development: `wrangler dev` reads `.dev.vars`. The IMAP login uses the pri
 - The page shows which client and which redirect host is asking. Check it before you type the password.
 - Dynamic client registration is open, as MCP clients expect, so anyone who knows your URL can register a client. They still cannot get a token without the password.
 - There is no rate limit beyond the delay. If you want one, add Cloudflare rate limiting rules on `/authorize`.
-- Email bodies are third-party text. A message can contain instructions aimed at your AI assistant (prompt injection). In your client, keep `get_message` on "needs approval", and do not let it act on instructions found inside mail.
+- Email bodies are third-party text. A message can contain instructions aimed at your AI assistant (prompt injection). In your client, keep `get_message` and `save_draft` on "needs approval", do not let it act on instructions found inside mail, and check the recipients of a draft before you send it.
 
 ## Limitations
 
 - One mailbox, one user.
 - Folder names are passed to IMAP as returned by `list_folders`. Non-ASCII folder names appear in IMAP's modified UTF-7 form.
-- Attachments are listed, not returned.
+- Attachments are listed, not returned, and drafts cannot carry attachments.
 - HTML-only messages are converted to text with a simple tag stripper.
 
 ## Development
